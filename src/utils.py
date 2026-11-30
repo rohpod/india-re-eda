@@ -126,3 +126,49 @@ def set_style():
     import seaborn as sns
     sns.set_theme(style="whitegrid", context="notebook")
     plt.rcParams.update({"figure.figsize": (10, 5), "axes.titleweight": "bold"})
+
+
+# ---------------------------------------------------------------- Q3 (shared by notebooks 04, 06 and the website)
+# Which weather anomaly is paired with which capacity-factor anomaly.
+Q3_PAIRS = [
+    ("solar", "cf_solar_anom", "radiation_sum_anom", "Solar radiation"),
+    ("solar", "cf_solar_anom", "sunshine_h_sum_anom", "Sunshine hours"),
+    ("solar", "cf_solar_anom", "precip_sum_anom", "Rainfall"),
+    ("wind", "cf_wind_anom", "wind_mean_anom", "Wind speed"),
+    ("wind", "cf_wind_anom", "precip_sum_anom", "Rainfall"),
+]
+Q3_MIN_CAPACITY_MW = 500  # a state needs this much of the source (latest month) to be analysed
+
+
+def q3_correlations(merged: pd.DataFrame, n_boot: int = 2000, seed: int = 42) -> pd.DataFrame:
+    """Pearson and Spearman correlation of capacity-factor anomalies with weather anomalies.
+
+    One row per (state, source, weather variable). Spearman is the headline measure
+    (capacity factors are not normally distributed, see notebook 06). The 95% CI is a
+    percentile bootstrap of the Spearman coefficient (resampling months with replacement).
+    """
+    from scipy import stats
+
+    rng = np.random.default_rng(seed)
+    latest = merged[merged["date"] == merged["date"].max()].set_index("state")
+    rows = []
+    for state, g in merged.groupby("state"):
+        for source, ycol, xcol, label in Q3_PAIRS:
+            if latest.loc[state, f"cap_{source}"] < Q3_MIN_CAPACITY_MW:
+                continue
+            d = g[[xcol, ycol]].dropna()
+            x, y = d[xcol].to_numpy(), d[ycol].to_numpy()
+            n = len(d)
+            r_p, p_p = stats.pearsonr(x, y)
+            r_s, p_s = stats.spearmanr(x, y)
+            boots = np.empty(n_boot)
+            for i in range(n_boot):
+                idx = rng.integers(0, n, n)
+                boots[i] = stats.spearmanr(x[idx], y[idx])[0]
+            lo, hi = np.nanpercentile(boots, [2.5, 97.5])
+            rows.append({"state": state, "source": source, "weather": label,
+                         "x": xcol, "y": ycol, "n": n,
+                         "pearson_r": r_p, "pearson_p": p_p,
+                         "spearman_r": r_s, "spearman_p": p_s,
+                         "ci_low": lo, "ci_high": hi})
+    return pd.DataFrame(rows)
