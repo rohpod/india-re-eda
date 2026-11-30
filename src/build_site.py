@@ -3,7 +3,9 @@
 Run from the repo root:  python src/build_site.py
 Pure pandas + plotly; one HTML file, plotly.js loaded once from the CDN.
 """
+import json
 import sys
+from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +16,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.offline as pyo
 from plotly.subplots import make_subplots
+from plotly.utils import PlotlyJSONEncoder
 
 from src.utils import PROCESSED, q3_correlations, cagr, hhi
 
@@ -48,26 +51,65 @@ def lst(s, n=1):
     return [r(v, n) for v in s]
 
 
-def html(fig, div_id, height=450, menu_gap=8):
-    """Apply the shared style and return the chart's HTML.
+# Wires the HTML controls above each chart to Plotly.update (replaces in-chart menus).
+WIRE_JS = """<script>
+document.querySelectorAll('script[id^="opt-"]').forEach(function (el) {
+  var opts = JSON.parse(el.textContent), plot = el.dataset.plot;
+  var ctl = document.querySelector('[data-ctl="' + el.id.slice(4) + '"]');
+  function apply(i) { Plotly.update(plot, opts[i].args[0], opts[i].args[1]); }
+  if (ctl.tagName === 'SELECT') {
+    ctl.addEventListener('change', function () { apply(+ctl.value); });
+  } else {
+    ctl.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        ctl.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        apply(+b.dataset.i);
+      });
+    });
+  }
+});
+</script>
+"""
+
+
+def controls(fig, div_id, label):
+    """Turn the figure's Plotly updatemenus into ordinary HTML controls.
+
+    The menus are removed from the chart itself, so nothing is drawn on top of the
+    plot. A dropdown menu becomes a <select>; a row of buttons becomes a toggle
+    group. Each option carries the same Plotly.update() arguments the in-chart
+    menu used, so behaviour is unchanged.
+    """
+    menus = list(fig.layout.updatemenus or [])
+    fig.layout.updatemenus = []
+    parts = []
+    for m, menu in enumerate(menus):
+        opts = [{"label": b.label, "args": list(b.args) + [{}] * (2 - len(b.args))} for b in menu.buttons]
+        data = json.dumps(opts, cls=PlotlyJSONEncoder).replace("</", "<\\/")
+        key = f"{div_id}-{m}"
+        if menu.type == "buttons":
+            btns = "".join(f'<button type="button" data-i="{i}" aria-pressed="{str(i == 0).lower()}">{escape(o["label"])}</button>'
+                           for i, o in enumerate(opts))
+            widget = f'<div class="seg" role="group" aria-label="{escape(label)}" data-ctl="{key}">{btns}</div>'
+        else:
+            items = "".join(f'<option value="{i}">{escape(o["label"])}</option>' for i, o in enumerate(opts))
+            widget = (f'<label class="sel"><span>{escape(label)}</span>'
+                      f'<select data-ctl="{key}">{items}</select></label>')
+        parts.append(f'{widget}<script type="application/json" id="opt-{key}" data-plot="{div_id}">{data}</script>')
+    return f'<div class="ctrls">{"".join(parts)}</div>' if parts else ""
+
+
+def html(fig, div_id, height=450, label="Show"):
+    """Apply the shared style and return the chart's HTML (controls first, then the chart).
 
     Margins a chart sets itself are kept; only missing sides fall back to TPL.
-    Charts with a dropdown/buttons get a fixed header: the title pinned to the top
-    of the figure and the control in its own row just above the plot area, so the
-    two never overlap. Plotly positions menus in plot-area fractions, so the pixel
-    gap is converted using the figure height and margins.
     """
+    bar = controls(fig, div_id, label)
     own = fig.layout.margin
     margin = {k: (getattr(own, k) if getattr(own, k) is not None else v) for k, v in TPL["margin"].items()}
     fig.update_layout(height=height, **{k: v for k, v in TPL.items() if k != "margin"}, margin=margin)
-    if fig.layout.updatemenus:
-        plot_h = height - margin["t"] - margin["b"]
-        for um in fig.layout.updatemenus:
-            um.update(x=0, xanchor="left", y=1 + menu_gap / plot_h, yanchor="bottom", pad=dict(t=0, b=0, l=0, r=0))
-        fig.update_layout(title=dict(x=0, xanchor="left", xref="paper", yref="container",
-                                     y=1 - 10 / height, yanchor="top"))
-    return fig.to_html(full_html=False, include_plotlyjs=False, config=CONFIG, div_id=div_id,
-                       default_height=f"{height}px", default_width="100%")
+    return bar + fig.to_html(full_html=False, include_plotlyjs=False, config=CONFIG, div_id=div_id,
+                             default_height=f"{height}px", default_width="100%")
 
 
 # ------------------------------------------------------------------ KPIs
@@ -121,13 +163,13 @@ for ei, ent in enumerate(ents):
         vis[ei * per + k] = True
     buttons.append(dict(label=ent, method="update", args=[{"visible": vis}]))
 fig1.update_layout(updatemenus=[dict(buttons=buttons, direction="down", showactive=True)],
-                   legend=dict(orientation="h", y=-0.1), hovermode="x unified", margin=dict(t=135))
+                   legend=dict(orientation="h", y=-0.1), hovermode="x unified", margin=dict(t=115))
 fig1.update_yaxes(title_text="Capacity (MW)", row=1, col=1, tickformat=",")
 fig1.update_yaxes(title_text="Generation (GWh / month)", row=2, col=1, tickformat=",")
 fig1.update_xaxes(title_text="Month", row=2, col=1)
 fig1.update_layout(title=dict(text="Growth by source",
-                              subtitle=dict(text="Pick India or a state (top 12 by solar + wind capacity)")))
-q1a = html(fig1, "q1a", 760, menu_gap=30)  # extra gap leaves room for the first subplot title
+                              subtitle=dict(text="India and the 12 states with the most solar + wind capacity")))
+q1a = html(fig1, "q1a", 720, label="Region")
 
 f = go.Figure()
 f.add_trace(go.Scatter(x=IND.date.dt.strftime("%Y-%m"), y=lst(IND.re_share_gen, 1), name="Renewables share of generation",
@@ -154,11 +196,11 @@ for i, (nm, cf, cap) in enumerate(specs):
                            hovertemplate="%{y}, %{x}<br>mean CF %{z:.1f}%<extra>" + nm + "</extra>"))
 f.update_layout(title=dict(text="Mean capacity factor by state and month",
                            subtitle=dict(text="States with at least 500 MW of the source")),
-                xaxis_title="Month of year", yaxis_title="State", margin=dict(t=115),
+                xaxis_title="Month of year", yaxis_title="State", margin=dict(t=75),
                 updatemenus=[dict(type="buttons", direction="right",
                                   buttons=[dict(label="Solar", method="update", args=[{"visible": [True, False]}]),
                                            dict(label="Wind", method="update", args=[{"visible": [False, True]}])])])
-q2a = html(f, "q2a", 520)
+q2a = html(f, "q2a", 500, label="Source")
 
 f = go.Figure()
 for nm, cf in (("Solar", "cf_solar"), ("Wind", "cf_wind")):
@@ -210,9 +252,9 @@ for i, (row, xl, yl, s) in enumerate(plan):
                                                  "xaxis.title.text": xl, "yaxis.title.text": yl}]))
 row0, xl0, yl0, s0 = plan[0]
 f.update_layout(title=dict(text=q3_title(row0, s0), subtitle=dict(text=q3_sub(row0))),
-                xaxis_title=xl0, yaxis_title=yl0, showlegend=False, margin=dict(t=115),
+                xaxis_title=xl0, yaxis_title=yl0, showlegend=False, margin=dict(t=75),
                 updatemenus=[dict(buttons=buttons, direction="down")])
-q3a = html(f, "q3a", 480)
+q3a = html(f, "q3a", 460, label="State (source)")
 
 fq = Q3.copy()
 fq["lab"] = fq.state + " · " + fq.source + " · " + fq.weather.str.lower()
@@ -310,6 +352,14 @@ section{{margin-top:40px}}
 .kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}}
 .kpi{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}}
 .kl{{font-size:13px;color:var(--mut)}}.kv{{font-size:1.5rem;font-weight:700;margin:2px 0}}.ks{{font-size:12px;color:var(--mut)}}
+.ctrls{{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:6px 8px 10px;border-bottom:1px solid #e1e5ec;margin-bottom:4px}}
+.sel{{display:flex;align-items:center;gap:8px;font-size:14px;color:#5c667a;max-width:100%}}
+.sel select{{font:inherit;color:#1c2330;background:#fff;border:1px solid #c9d0db;border-radius:8px;padding:6px 30px 6px 10px;min-width:0;max-width:100%;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5c667a 50%),linear-gradient(135deg,#5c667a 50%,transparent 50%);background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}}
+.sel select:focus-visible,.seg button:focus-visible{{outline:2px solid #0072B2;outline-offset:2px}}
+.seg{{display:inline-flex;border:1px solid #c9d0db;border-radius:8px;overflow:hidden}}
+.seg button{{font:inherit;font-size:14px;padding:6px 16px;border:0;background:#fff;color:#1c2330;cursor:pointer}}
+.seg button+button{{border-left:1px solid #c9d0db}}
+.seg button[aria-pressed=true]{{background:#0072B2;color:#fff}}
 .card{{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;margin:16px 0;overflow:hidden}}
 .note{{background:var(--accbg);border-left:4px solid var(--acc);padding:10px 14px;border-radius:6px;margin:12px 0}}
 ul{{padding-left:20px}}li{{margin:4px 0}}
@@ -384,6 +434,7 @@ footer{{border-top:1px solid var(--line);margin-top:40px;padding-top:16px;color:
 <p>Supports UN SDG 7 (affordable and clean energy) and SDG 13 (climate action). Code, notebooks and data dictionary: <a href="https://github.com/rohpod/india-re-eda">github.com/rohpod/india-re-eda</a>.</p>
 </section>
 <footer>Built by the india-re-eda team for 23CS5PCDEV, BMSCE. Charts: Plotly {PLOTLY_VER}.</footer>
+{WIRE_JS}
 </main></body></html>
 """
 DOCS.mkdir(exist_ok=True)
