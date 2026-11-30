@@ -48,8 +48,24 @@ def lst(s, n=1):
     return [r(v, n) for v in s]
 
 
-def html(fig, div_id, height=450):
-    fig.update_layout(height=height, **TPL)
+def html(fig, div_id, height=450, menu_gap=8):
+    """Apply the shared style and return the chart's HTML.
+
+    Margins a chart sets itself are kept; only missing sides fall back to TPL.
+    Charts with a dropdown/buttons get a fixed header: the title pinned to the top
+    of the figure and the control in its own row just above the plot area, so the
+    two never overlap. Plotly positions menus in plot-area fractions, so the pixel
+    gap is converted using the figure height and margins.
+    """
+    own = fig.layout.margin
+    margin = {k: (getattr(own, k) if getattr(own, k) is not None else v) for k, v in TPL["margin"].items()}
+    fig.update_layout(height=height, **{k: v for k, v in TPL.items() if k != "margin"}, margin=margin)
+    if fig.layout.updatemenus:
+        plot_h = height - margin["t"] - margin["b"]
+        for um in fig.layout.updatemenus:
+            um.update(x=0, xanchor="left", y=1 + menu_gap / plot_h, yanchor="bottom", pad=dict(t=0, b=0, l=0, r=0))
+        fig.update_layout(title=dict(x=0, xanchor="left", xref="paper", yref="container",
+                                     y=1 - 10 / height, yanchor="top"))
     return fig.to_html(full_html=False, include_plotlyjs=False, config=CONFIG, div_id=div_id,
                        default_height=f"{height}px", default_width="100%")
 
@@ -104,15 +120,14 @@ for ei, ent in enumerate(ents):
     for k in range(per):
         vis[ei * per + k] = True
     buttons.append(dict(label=ent, method="update", args=[{"visible": vis}]))
-fig1.update_layout(updatemenus=[dict(buttons=buttons, direction="down", x=0, xanchor="left", y=1.18,
-                                     yanchor="top", showactive=True)],
-                   legend=dict(orientation="h", y=-0.1), hovermode="x unified")
+fig1.update_layout(updatemenus=[dict(buttons=buttons, direction="down", showactive=True)],
+                   legend=dict(orientation="h", y=-0.1), hovermode="x unified", margin=dict(t=135))
 fig1.update_yaxes(title_text="Capacity (MW)", row=1, col=1, tickformat=",")
 fig1.update_yaxes(title_text="Generation (GWh / month)", row=2, col=1, tickformat=",")
 fig1.update_xaxes(title_text="Month", row=2, col=1)
-fig1.update_layout(title="Growth by source: pick India or a state (top 12 by solar+wind capacity)")
-fig1.layout.annotations[0].y = 0.96
-q1a = html(fig1, "q1a", 760)
+fig1.update_layout(title=dict(text="Growth by source",
+                              subtitle=dict(text="Pick India or a state (top 12 by solar + wind capacity)")))
+q1a = html(fig1, "q1a", 760, menu_gap=30)  # extra gap leaves room for the first subplot title
 
 f = go.Figure()
 f.add_trace(go.Scatter(x=IND.date.dt.strftime("%Y-%m"), y=lst(IND.re_share_gen, 1), name="Renewables share of generation",
@@ -137,9 +152,10 @@ for i, (nm, cf, cap) in enumerate(specs):
                            colorscale="YlOrRd" if nm == "Solar" else "Blues", visible=(i == 0),
                            colorbar=dict(title="CF (%)"),
                            hovertemplate="%{y}, %{x}<br>mean CF %{z:.1f}%<extra>" + nm + "</extra>"))
-f.update_layout(title="Mean capacity factor by state and month (states with >= 500 MW)",
-                xaxis_title="Month of year", yaxis_title="State",
-                updatemenus=[dict(type="buttons", direction="right", x=0, y=1.16, yanchor="top",
+f.update_layout(title=dict(text="Mean capacity factor by state and month",
+                           subtitle=dict(text="States with at least 500 MW of the source")),
+                xaxis_title="Month of year", yaxis_title="State", margin=dict(t=115),
+                updatemenus=[dict(type="buttons", direction="right",
                                   buttons=[dict(label="Solar", method="update", args=[{"visible": [True, False]}]),
                                            dict(label="Wind", method="update", args=[{"visible": [False, True]}])])])
 q2a = html(f, "q2a", 520)
@@ -160,6 +176,14 @@ opts = [(s, x, y, xl, yl)
                                  "Radiation anomaly (MJ/m² per month)", "Solar CF anomaly (pp)"),
                                 ("wind", "wind_mean_anom", "cf_wind_anom",
                                  "Wind-speed anomaly (km/h)", "Wind CF anomaly (pp)")]]
+def q3_title(row, s):
+    return f"{row.state}: {s} CF vs {row.weather.lower()}"
+
+
+def q3_sub(row):
+    return f"Monthly anomalies · Spearman ρ = {row.spearman_r:.2f} · n = {int(row.n)} months"
+
+
 f = go.Figure()
 buttons, n = [], 0
 plan = []
@@ -181,14 +205,13 @@ for s, x, y, xl, yl in opts:
 for i, (row, xl, yl, s) in enumerate(plan):
     vis = [False] * (2 * len(plan))
     vis[2 * i] = vis[2 * i + 1] = True
-    ttl = f"{row.state}: {s} CF anomaly vs {row.weather.lower()} anomaly (Spearman ρ = {row.spearman_r:.2f}, n = {int(row.n)})"
     buttons.append(dict(label=f"{row.state} ({s})", method="update",
-                        args=[{"visible": vis}, {"title.text": ttl, "xaxis.title.text": xl, "yaxis.title.text": yl}]))
+                        args=[{"visible": vis}, {"title.text": q3_title(row, s), "title.subtitle.text": q3_sub(row),
+                                                 "xaxis.title.text": xl, "yaxis.title.text": yl}]))
 row0, xl0, yl0, s0 = plan[0]
-f.update_layout(title=f"{row0.state}: {s0} CF anomaly vs {row0.weather.lower()} anomaly (Spearman ρ = {row0.spearman_r:.2f}, n = {int(row0.n)})",
-                xaxis_title=xl0, yaxis_title=yl0, showlegend=False,
-                updatemenus=[dict(buttons=buttons, direction="down", x=0, y=1.2, yanchor="top")])
-f.update_layout(margin=dict(t=110))
+f.update_layout(title=dict(text=q3_title(row0, s0), subtitle=dict(text=q3_sub(row0))),
+                xaxis_title=xl0, yaxis_title=yl0, showlegend=False, margin=dict(t=115),
+                updatemenus=[dict(buttons=buttons, direction="down")])
 q3a = html(f, "q3a", 480)
 
 fq = Q3.copy()
