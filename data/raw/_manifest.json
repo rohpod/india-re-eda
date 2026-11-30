@@ -1,0 +1,117 @@
+{
+  "generated_utc": "2026-11-30T19:02:56+00:00",
+  "files": [
+    {
+      "file": "data/raw/india_monthly_full_release_long_format.csv",
+      "url": "https://files.ember-energy.org/public-downloads/india_monthly_full_release_long_format.csv",
+      "status": "existing",
+      "bytes": 23472555,
+      "sha256": "5874ab042dcf9f34acd5148e67853a83aedbf1909b66361355a92c5e6afaa785",
+      "modified_utc": "2026-11-30T18:50:57+00:00"
+    },
+    {
+      "file": "data/raw/india_yearly_full_release_long_format.csv",
+      "url": "https://files.ember-energy.org/public-downloads/india_yearly_full_release_long_format.csv",
+      "status": "existing",
+      "bytes": 1601047,
+      "sha256": "747c3c05d76a45b6a95877e0484cbf214f302f18f996bc199fe2815db410d8ed",
+      "modified_utc": "2026-11-30T18:51:27+00:00"
+    },
+    {
+      "file": "data/raw/ember_subnational_data_methodology.pdf",
+      "url": "https://files.ember-energy.org/public-downloads/ember_subnational_data_methodology.pdf",
+      "status": "existing",
+      "bytes": 441192,
+      "sha256": "0d5c13d7c9a8656af7c97b40770ea5a8ade904a990f138aa89825d10322b324d",
+      "modified_utc": "2026-11-30T18:51:39+00:00"
+    },
+    {
+      "file": "data/raw/release_generation_monthly_global.csv",
+      "url": "https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_monthly_global.csv",
+      "status": "existing",
+      "bytes": 29477581,
+      "sha256": "98c12ba74eae3378ca6c5ca61219337f508cb877ec3bf4df1b20c11a935e4d64",
+      "modified_utc": "2026-11-30T18:52:56+00:00"
+    },
+    {
+      "file": "data/raw/weather/rajasthan.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=27.53&longitude=71.91&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "existing",
+      "bytes": 103725,
+      "sha256": "49f25f7a8b852e721e9d28cbbc24fab65458a0dd73ea087b73972d0d8229f017",
+      "modified_utc": "2026-11-30T19:00:18+00:00",
+      "state": "Rajasthan",
+      "site": "Bhadla solar park, Jodhpur district"
+    },
+    {
+      "file": "data/raw/weather/gujarat.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=23.24&longitude=69.67&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "existing",
+      "bytes": 103716,
+      "sha256": "44508634703367a31c660c823749cc7c7c9f76166247d23662cd1512de8ed303",
+      "modified_utc": "2026-11-30T19:00:23+00:00",
+      "state": "Gujarat",
+      "site": "Kutch (Bhuj)"
+    },
+    {
+      "file": "data/raw/weather/karnataka.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=14.10&longitude=77.28&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "existing",
+      "bytes": 103606,
+      "sha256": "3315b00c1d1387c36fd426b80e9d7e0a772554f76ce03029ddabd31d8611c921",
+      "modified_utc": "2026-11-30T19:00:30+00:00",
+      "state": "Karnataka",
+      "site": "Pavagada solar park"
+    },
+    {
+      "file": "data/raw/weather/tamil_nadu.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=8.26&longitude=77.55&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "existing",
+      "bytes": 103648,
+      "sha256": "692835806ba818c8df915b18b365fa7d3854960b6a7010aa1bca202034f4c7d9",
+      "modified_utc": "2026-11-30T19:00:34+00:00",
+      "state": "Tamil Nadu",
+      "site": "Muppandal, Kanyakumari district"
+    },
+    {
+      "file": "data/raw/weather/andhra_pradesh.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=15.68&longitude=78.28&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "existing",
+      "bytes": 103474,
+      "sha256": "d931720824d912ae9299ab9b1189d35329a048217adf8e6ff24f33c30eb0f0b6",
+      "modified_utc": "2026-11-30T19:00:39+00:00",
+      "state": "Andhra Pradesh",
+      "site": "Kurnool solar park"
+    },
+    {
+      "file": "data/raw/weather/maharashtra.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=17.68&longitude=74.00&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "existing",
+      "bytes": 103085,
+      "sha256": "7ca693bc4251c1639307da2c74584d27ec6edd2e703343d34ed8fc86ff8094b9",
+      "modified_utc": "2026-11-30T19:00:42+00:00",
+      "state": "Maharashtra",
+      "site": "Satara wind belt"
+    },
+    {
+      "file": "data/raw/weather/madhya_pradesh.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=24.53&longitude=81.30&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "downloaded",
+      "bytes": 103450,
+      "sha256": "4612662c10fcb9a181be9148b8b194a14388a2cfabd40b7e03f392c81b259cb2",
+      "modified_utc": "2026-11-30T19:02:53+00:00",
+      "state": "Madhya Pradesh",
+      "site": "Rewa solar park"
+    },
+    {
+      "file": "data/raw/weather/telangana.csv",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=16.74&longitude=78.00&start_date=2019-01-01&end_date=2025-11-30&daily=shortwave_radiation_sum%2Csunshine_duration%2Cwind_speed_10m_max%2Ctemperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FKolkata&format=csv",
+      "status": "downloaded",
+      "bytes": 103432,
+      "sha256": "6d06a7569b9e0138bc56f4122b70d7ad66620aeb63c2a4cc44831f6585ccd7ba",
+      "modified_utc": "2026-11-30T19:02:55+00:00",
+      "state": "Telangana",
+      "site": "Mahbubnagar"
+    }
+  ]
+}
